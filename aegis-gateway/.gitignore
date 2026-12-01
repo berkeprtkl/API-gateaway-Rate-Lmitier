@@ -1,0 +1,17 @@
+# Java / Maven
+target/
+*.jar
+*.war
+*.log
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

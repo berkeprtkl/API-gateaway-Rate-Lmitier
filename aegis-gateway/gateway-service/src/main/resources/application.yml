@@ -1,0 +1,36 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+aegis:
+  instance-id: ${INSTANCE_ID:gateway-local}
+  ratelimit:
+    redis-timeout-ms: ${REDIS_TIMEOUT_MS:150}
+
+spring:
+  application:
+    name: aegis-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 200ms
+      connect-timeout: 500ms
+  cloud:
+    gateway:
+      routes:
+        - id: mock-upstream-api
+          uri: ${UPSTREAM_URI:http://localhost:9000}
+          predicates:
+            - Path=/api/**
+
+management:
+  health:
+    redis:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

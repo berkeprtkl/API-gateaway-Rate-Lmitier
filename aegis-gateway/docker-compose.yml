@@ -1,0 +1,80 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: aegis-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mock-upstream:
+    build:
+      context: ./mock-upstream
+    container_name: aegis-mock-upstream
+    environment:
+      SERVER_PORT: 9000
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway-1:
+    build:
+      context: ./gateway-service
+    container_name: aegis-gateway-1
+    environment:
+      SERVER_PORT: 8081
+      INSTANCE_ID: gateway-1
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      UPSTREAM_URI: http://mock-upstream:9000
+    depends_on:
+      redis:
+        condition: service_healthy
+      mock-upstream:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway-2:
+    build:
+      context: ./gateway-service
+    container_name: aegis-gateway-2
+    environment:
+      SERVER_PORT: 8081
+      INSTANCE_ID: gateway-2
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      UPSTREAM_URI: http://mock-upstream:9000
+    depends_on:
+      redis:
+        condition: service_healthy
+      mock-upstream:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: aegis-nginx-lb
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      gateway-1:
+        condition: service_healthy
+      gateway-2:
+        condition: service_healthy
